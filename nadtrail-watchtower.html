@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NadTrail Watchtower — Monad Timelock & Sybil-Dirençli İtibar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-raised: #151519;
+      --surface-hover: #1b1b20;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #836ef9;
+      --accent-hover: #927fff;
+      --accent-soft: rgba(131, 110, 249, 0.13);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --subtle: #71717a;
+      --ok: #86d6a5;
+      --warn: #e8c77a;
+      --danger: #e69b9b;
+      --radius: 14px;
+      --shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; background: var(--bg); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 50% -28rem, rgba(131, 110, 249, 0.12), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      min-height: 76px;
+      padding: 14px clamp(18px, 4vw, 56px);
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 11, 0.86);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #9a89ff, #6d59e8);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.06em;
+      box-shadow: 0 5px 20px rgba(131, 110, 249, 0.22);
+    }
+
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.025em; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button {
+      min-height: 38px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font: inherit;
+      font-size: 12px;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+
+    button:hover { border-color: rgba(255, 255, 255, 0.18); background: var(--surface-hover); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.demo { border-color: rgba(131, 110, 249, 0.38); color: #c8beff; background: var(--accent-soft); }
+    button.demo:hover { border-color: var(--accent); background: rgba(131, 110, 249, 0.2); }
+
+    main { max-width: 1480px; margin: 0 auto; padding: 34px clamp(18px, 4vw, 56px) 64px; }
+
+    .page-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin: 4px 0 26px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-mark, .network-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(131, 110, 249, 0.6);
+    }
+
+    .eyebrow-divider { color: #52525b; }
+    .page-heading h2 { margin: 12px 0 7px; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; letter-spacing: -0.055em; font-weight: 650; }
+    .page-heading h2 span { color: #b6aaff; }
+    .page-heading p { max-width: 650px; margin: 0; color: var(--muted); font-size: 13px; }
+
+    .page-heading-meta {
+      min-width: 210px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(17, 17, 20, 0.78);
+    }
+
+    .meta-label { margin-bottom: 7px; color: var(--subtle); font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+    .network-pill { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    .network-id { margin-left: auto; color: var(--muted); font: 11px "DM Mono", ui-monospace, monospace; }
+    .meta-hint { margin-top: 5px; color: var(--subtle); font-size: 10px; }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
+    .grid > div { min-width: 0; }
+
+    .card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.018), transparent 45%), var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 19px;
+      margin-bottom: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+    .field { flex: 1; min-width: 180px; }
+    label { display: block; font-size: 11px; font-weight: 550; color: var(--muted); margin-bottom: 6px; }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 38px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0c0c0f;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    input:hover, select:hover, textarea:hover { border-color: rgba(255, 255, 255, 0.16); }
+    input:focus, select:focus, textarea:focus { border-color: rgba(131, 110, 249, 0.68); box-shadow: 0 0 0 3px rgba(131, 110, 249, 0.1); outline: none; }
+    input::placeholder, textarea::placeholder { color: #62626b; }
+    textarea { min-height: 66px; resize: vertical; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 9px;
+      line-height: 1.2;
+      font-weight: 650;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .b-ok { background: rgba(134, 214, 165, 0.09); color: var(--ok); border-color: rgba(134, 214, 165, 0.2); }
+    .b-warn { background: rgba(232, 199, 122, 0.09); color: var(--warn); border-color: rgba(232, 199, 122, 0.2); }
+    .b-danger { background: rgba(230, 155, 155, 0.09); color: var(--danger); border-color: rgba(230, 155, 155, 0.2); }
+    .b-info { background: var(--accent-soft); color: #b9adff; border-color: rgba(131, 110, 249, 0.22); }
+    .b-muted { background: rgba(255, 255, 255, 0.035); color: var(--muted); border-color: var(--border); }
+
+    .op-item {
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      border-radius: 11px;
+      padding: 13px;
+      margin-bottom: 10px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .op-item:hover { border-color: rgba(131, 110, 249, 0.28); background: #17171c; }
+    .op-item > div:nth-child(2) { font-size: 12px; }
+    .op-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 10px; }
+    .op-top > div { display: flex; flex-wrap: wrap; gap: 5px; }
+    .op-top button { min-height: 32px; padding: 6px 9px; font-size: 10px; }
+
+    .mono { font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; word-break: break-all; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat {
+      position: relative;
+      overflow: hidden;
+      min-height: 88px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 15px;
+    }
+
+    .stat:first-child::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 15px;
+      right: 15px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.7;
+    }
+
+    .stat .val { font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+    .stat .lbl { margin-top: 7px; font-size: 10px; color: var(--muted); }
+
+    pre {
+      background: #0c0c0f;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px;
+      overflow-x: auto;
+      font: 10px/1.65 "DM Mono", ui-monospace, monospace;
+      color: #c6bfff;
+      margin: 12px 0 0;
+    }
+
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .compare .op-item { padding: 11px; }
+    .compare .status-bar { line-height: 1.8; }
+    .status-bar { font-size: 10px; line-height: 1.65; color: var(--muted); margin-top: 8px; }
+    .status-bar strong { color: var(--text); font-weight: 600; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      max-width: min(380px, calc(100vw - 32px));
+      padding: 12px 15px;
+      border: 1px solid rgba(131, 110, 249, 0.4);
+      border-radius: 10px;
+      background: #17151f;
+      color: var(--text);
+      font-size: 12px;
+      display: none;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 1000px) {
+      .grid { grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); }
+    }
+
+    @media (max-width: 820px) {
+      header { align-items: flex-start; }
+      .actions { justify-content: flex-start; }
+      .grid { grid-template-columns: 1fr; }
+      .page-heading { align-items: flex-start; flex-direction: column; }
+      .page-heading-meta { width: 100%; }
+    }
+
+    @media (max-width: 560px) {
+      header { position: static; padding: 14px 16px; }
+      .brand small { max-width: 240px; font-size: 10px; }
+      .actions { width: 100%; }
+      .actions button { flex: 1 1 auto; }
+      main { padding: 24px 14px 40px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { min-height: 78px; padding: 12px; }
+      .stat .val { font-size: 19px; }
+      .card { padding: 15px; }
+      .card h2 { align-items: flex-start; }
+      .compare { grid-template-columns: 1fr; }
+      .op-top { align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">NT</div>
+      <div>
+        <h1>NadTrail Watchtower</h1>
+        <small>Monad Timelock İzleyici &amp; Onchain Sybil-Dirençli İtibar Altyapısı</small>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="demo" id="btnDemo">Örnek Veriyle Dene (Demo)</button>
+      <button id="btnSwitchNet">Monad Testnet (10143)</button>
+      <button class="primary" id="btnConnect">MetaMask Bağla</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-heading" aria-label="Ürün özeti">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-mark"></span> MONAD TESTNET <span class="eyebrow-divider">/</span> WATCHTOWER</div>
+        <h2>Yönetişim riskini <span>yürütülmeden önce</span> görün.</h2>
+        <p>Timelock işlemlerini izleyin, kritik fonksiyonları inceleyin ve gözcü sinyallerini tek bir çalışma alanında takip edin.</p>
+      </div>
+      <div class="page-heading-meta">
+        <div class="meta-label">ACTIVE NETWORK</div>
+        <div class="network-pill"><span class="network-dot"></span>Monad Testnet <span class="network-id">10143</span></div>
+        <div class="meta-hint">Read-only monitoring · wallet actions require approval</div>
+      </div>
+    </section>
+
+    <div class="stats">
+      <div class="stat"><div class="val" id="stLatest">-</div><div class="lbl">Son Blok (Latest)</div></div>
+      <div class="stat"><div class="val" id="stFinal">-</div><div class="lbl">Kesinleşmiş Blok (Finalized)</div></div>
+      <div class="stat"><div class="val" id="stOps">0</div><div class="lbl">İzlenen Timelock İşlemi</div></div>
+      <div class="stat"><div class="val" id="stScore">-</div><div class="lbl">NadTrail İtibar Puanın</div></div>
+    </div>
+
+    <div class="grid">
+      <!-- SOL SÜTUN: Timelock Tarayıcı -->
+      <div>
+        <div class="card">
+          <h2>
+            <span>1. Monad Timelock Tarayıcı (Dinamik eth_getLogs)</span>
+            <span class="badge b-info" id="modeBadge">Canlı RPC Modu</span>
+          </h2>
+          <div class="row">
+            <div class="field">
+              <label>Monad RPC URL</label>
+              <input id="rpcUrl" value="https://testnet-rpc.monad.xyz" />
+            </div>
+            <div class="field">
+              <label>TimelockController Adresi</label>
+              <input id="timelockAddr" placeholder="0x... (OpenZeppelin TimelockController)" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Taranacak Son Blok Sayısı</label>
+              <input id="lookback" type="number" value="5000" min="500" max="50000" />
+            </div>
+            <div class="field">
+              <label>NadTrailWatchtower Kontratı (Deploy Edilen)</label>
+              <input id="watchtowerAddr" value="0x0FA9C5B1C659d86cc5e145EF5D9b63c347D1F0fC" />
+            </div>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnScan">Timelock Olaylarını Tara</button>
+            <button id="btnRefreshProfile">Onchain İtibarımı Oku</button>
+          </div>
+          <div class="status-bar" id="scanStatus">Hazır. Canlı tarama yapabilir veya RPC gerekmeden "Örnek Veriyle Dene" modunu açabilirsin.</div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>2. Kuyruktaki ve Geçmiş Timelock İşlemleri</span>
+            <span class="badge b-muted">4-Byte Şeffaflığı Aktif</span>
+          </h2>
+          <div id="opsList">
+            <div class="status-bar">Henüz işlem yüklenmedi. Yukarıdan tarama başlat veya <strong>Örnek Veriyle Dene</strong> butonuna tıkla.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAĞ SÜTUN: NadTrail İtibar, Bot Ayrımı, DevNads Ajan Sinyali, Lens -->
+      <div>
+        <div class="card">
+          <h2>
+            <span>3. Onchain NadTrail İnceleme Gönder</span>
+            <span class="badge b-ok" id="walletBadge">Cüzdan Bağlı Değil</span>
+          </h2>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Seçili Operation ID (Soldan "İncele"ye tıkla)</label>
+            <input id="revOpId" class="mono" placeholder="0x..." />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Fonksiyon Seçici (4-Byte)</label>
+              <input id="revSelector" class="mono" value="0x3659cfe6" />
+            </div>
+            <div class="field">
+              <label>Risk Seviyesi</label>
+              <select id="revRisk">
+                <option value="3">3 — Kritik (Upgrade / Yetki)</option>
+                <option value="2">2 — Orta (Parametre / Gecikme)</option>
+                <option value="1">1 — Düşük (Rutin İşlem)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>Gözcü Notu (Max 280 karakter)</label>
+            <textarea id="revNote" rows="2" placeholder="Örn: upgradeTo çağrısı 12 saatlik kısa gecikmeyle kuyruğa alındı; multisig imzası doğrulanmalı."></textarea>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnSubmitReview" style="flex:1;">Zincire İnceleme Yaz (submitReview)</button>
+          </div>
+          <div class="status-bar">Kural: Aynı işlem 2 kez yazılamaz, 60 sn cooldown vardır; 10 dk'da 4+ seri gönderim anomali bayrağı tetikler.</div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>4. DevNads Ajan &amp; dApp Sinyali</span>
+            <span class="badge b-info">INadTrailRegistry</span>
+          </h2>
+          <div class="row">
+            <div class="field">
+              <label>Sorgulanacak Cüzdan Adresi</label>
+              <input id="agentQueryAddr" class="mono" placeholder="0x... (boşsa bağlı cüzdan)" />
+            </div>
+          </div>
+          <button id="btnQueryAgent" style="width:100%;">getAgentSignal() Oku</button>
+          <pre id="agentJson">{
+  "contract": "0x0FA9C5B1C659d86cc5e145EF5D9b63c347D1F0fC",
+  "chainId": 10143,
+  "status": "Sorgu bekleniyor..."
+}</pre>
+        </div>
+
+        <div class="card">
+          <h2><span>5. Tutarlı Gözcü vs. Spam Botu (Demo Karşılaştırma)</span></h2>
+          <div class="compare">
+            <div class="op-item" style="margin:0;">
+              <div class="badge b-ok">Güvenilir Gözcü</div>
+              <div class="mono" style="margin:6px 0;">0x71C...9A2 (lens/nad_guard)</div>
+              <div class="status-bar">Puan: <strong>85</strong> | Aktif Gün: <strong>4</strong><br/>Anomali: <strong>0</strong> | Erken Yakalama: <strong>3</strong></div>
+            </div>
+            <div class="op-item" style="margin:0;">
+              <div class="badge b-danger">Spam / Sybil Botu</div>
+              <div class="mono" style="margin:6px 0;">0xBot...44F</div>
+              <div class="status-bar">Puan: <strong>0</strong> | Aktif Gün: <strong>1</strong><br/>Anomali: <strong>3 (Burst)</strong> | Güvenilir: <strong>false</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span>6. Lens Kimlik &amp; Uyarı Paylaşımı</span></h2>
+          <div class="row">
+            <div class="field">
+              <label>Lens Handle (Onchain profiline bağla)</label>
+              <input id="lensInput" placeholder="lens/kullanici_adin" />
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnSaveLens">Lens Handle Kaydet</button>
+            <button id="btnCopyLensPost">Kritik Uyarı Metni Kopyala</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MONAD_TESTNET = {
+      chainId: "0x279f", // 10143
+      chainName: "Monad Testnet",
+      nativeCurrency: { name: "MON", symbol: "MON", decimals: 18 },
+      rpcUrls: ["https://testnet-rpc.monad.xyz"],
+      blockExplorerUrls: ["https://testnet.monadexplorer.com"]
+    };
+
+    const WATCHTOWER_ABI = [
+      "function submitReview(address timelock, bytes32 operationId, bytes4 selector, uint8 riskLevel, bool isPreExecution, string note) external",
+      "function setLensHandle(string handle) external",
+      "function getAgentSignal(address watcher) external view returns (bool trusted, uint256 score, uint32 activeDays, uint32 anomalyFlags, uint32 totalReviews)",
+      "error AlreadyReviewed()",
+      "error CooldownActive(uint256 retryAfterSeconds)",
+      "error InvalidRiskLevel()",
+      "error InvalidAddress()",
+      "error NoteTooLong()"
+    ];
+
+    const TIMELOCK_IFACE = new ethers.Interface([
+      "event CallScheduled(bytes32 indexed id, uint256 indexed index, address target, uint256 value, bytes data, bytes32 predecessor, uint256 delay)",
+      "event CallExecuted(bytes32 indexed id, uint256 indexed index, address target, uint256 value, bytes data)",
+      "event Cancelled(bytes32 indexed id)"
+    ]);
+
+    const KNOWN_SELECTORS = {
+      "0x3659cfe6": { name: "upgradeTo(address)", critical: true, verified: true },
+      "0x4f1ef286": { name: "upgradeToAndCall(address,bytes)", critical: true, verified: true },
+      "0xf2fde38b": { name: "transferOwnership(address)", critical: true, verified: true },
+      "0x2f2ff15d": { name: "grantRole(bytes32,address)", critical: true, verified: true },
+      "0x64d62353": { name: "updateDelay(uint256)", critical: true, verified: true },
+      "0xa9059cbb": { name: "transfer(address,uint256)", critical: false, verified: false }
+    };
+
+    let signer = null;
+    let userAddress = null;
+    let isDemoMode = false;
+    let currentOps = [];
+    let mockProfile = { score: 35, activeDays: 2, anomalyFlags: 0, totalReviews: 2, trusted: false, reviewed: new Set(), lastTs: 0 };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => (t.style.display = "none"), 4500);
+    }
+
+    function shortAddr(a) {
+      return a && a.length > 12 ? `${a.slice(0, 6)}...${a.slice(-4)}` : a || "-";
+    }
+
+    function decodeSelector(dataHex) {
+      const sel = (dataHex && dataHex.length >= 10) ? dataHex.slice(0, 10).toLowerCase() : "0x00000000";
+      if (KNOWN_SELECTORS[sel]) return { sel, ...KNOWN_SELECTORS[sel] };
+      return { sel, name: `Bilinmeyen Fonksiyon (${sel})`, critical: false, verified: false };
+    }
+
+    function formatCountdown(targetSec) {
+      const diff = targetSec - Math.floor(Date.now() / 1000);
+      if (diff <= 0) return "Yürütülebilir (Süre doldu)";
+      const h = Math.floor(diff / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      const s = diff % 60;
+      return `${h}sa ${m}dk ${s}sn kaldı`;
+    }
+
+    // --- MetaMask ---
+    async function connectWallet() {
+      if (!window.ethereum) return showToast("MetaMask bulunamadı! Tarayıcı eklentisini kurun.");
+      try {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        userAddress = await signer.getAddress();
+        $("walletBadge").textContent = shortAddr(userAddress);
+        $("btnConnect").textContent = shortAddr(userAddress);
+        if (!$("agentQueryAddr").value) $("agentQueryAddr").value = userAddress;
+        showToast("MetaMask bağlandı: " + shortAddr(userAddress));
+        await refreshAgentSignal();
+      } catch (e) {
+        showToast("Bağlantı hatası: " + (e.shortMessage || e.message));
+      }
+    }
+
+    async function switchMonadTestnet() {
+      if (!window.ethereum) return showToast("MetaMask bulunamadı.");
+      try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: MONAD_TESTNET.chainId }] });
+        showToast("Monad Testnet (10143) ağına geçildi.");
+      } catch (err) {
+        if (err.code === 4902) {
+          await window.ethereum.request({ method: "wallet_addEthereumChain", params: [MONAD_TESTNET] });
+          showToast("Monad Testnet (10143) MetaMask'a eklendi.");
+        } else {
+          showToast("Ağ değiştirme hatası: " + err.message);
+        }
+      }
+    }
+
+    // --- Dinamik eth_getLogs ---
+    async function getLogsDynamic(provider, filterBase, fromBlock, toBlock) {
+      const steps = [5000, 2000, 1000, 500];
+      let stepIdx = 0;
+      let cursor = fromBlock;
+      const allLogs = [];
+
+      while (cursor <= toBlock) {
+        const chunk = steps[stepIdx];
+        const end = Math.min(cursor + chunk - 1, toBlock);
+        try {
+          $("scanStatus").textContent = `Bloklar taranıyor: ${cursor} → ${end} (aralık: ${chunk})...`;
+          const logs = await provider.getLogs({ ...filterBase, fromBlock: cursor, toBlock: end });
+          allLogs.push(...logs);
+          cursor = end + 1;
+        } catch (err) {
+          if (stepIdx < steps.length - 1) {
+            stepIdx++;
+          } else {
+            throw err;
+          }
+        }
+      }
+      return allLogs;
+    }
+
+    async function scanTimelock() {
+      isDemoMode = false;
+      $("modeBadge").textContent = "Canlı RPC Modu";
+      $("modeBadge").className = "badge b-info";
+
+      const rpc = $("rpcUrl").value.trim();
+      const tlAddr = $("timelockAddr").value.trim();
+      const lookback = Number($("lookback").value) || 5000;
+
+      if (!ethers.isAddress(tlAddr)) {
+        return showToast("Geçerli bir TimelockController adresi gir veya 'Örnek Veriyle Dene' butonunu kullan.");
+      }
+
+      try {
+        const provider = new ethers.JsonRpcProvider(rpc);
+        const latestBlock = await provider.getBlockNumber();
+        let finalizedNum = latestBlock - 10;
+        try {
+          const finBlock = await provider.getBlock("finalized");
+          if (finBlock) finalizedNum = finBlock.number;
+        } catch (_) {}
+
+        $("stLatest").textContent = latestBlock;
+        $("stFinal").textContent = finalizedNum;
+
+        const fromBlock = Math.max(0, latestBlock - lookback);
+        const topics = [[
+          TIMELOCK_IFACE.getEvent("CallScheduled").topicHash,
+          TIMELOCK_IFACE.getEvent("CallExecuted").topicHash,
+          TIMELOCK_IFACE.getEvent("Cancelled").topicHash
+        ]];
+
+        const logs = await getLogsDynamic(provider, { address: tlAddr, topics }, fromBlock, latestBlock);
+        const map = new Map();
+
+        for (const log of logs) {
+          const parsed = TIMELOCK_IFACE.parseLog(log);
+          const id = parsed.args.id;
+          if (!map.has(id)) {
+            map.set(id, {
+              id, timelock: tlAddr, target: "-", data: "0x", delay: 0,
+              blockNumber: log.blockNumber, finalized: log.blockNumber <= finalizedNum,
+              status: "Bekliyor", readyAt: Math.floor(Date.now() / 1000) + 3600
+            });
+          }
+          const item = map.get(id);
+          item.finalized = item.finalized && (log.blockNumber <= finalizedNum);
+
+          if (parsed.name === "CallScheduled") {
+            item.target = parsed.args.target;
+            item.data = parsed.args.data;
+            item.delay = Number(parsed.args.delay);
+            item.readyAt = Math.floor(Date.now() / 1000) + item.delay;
+          } else if (parsed.name === "CallExecuted") {
+            item.status = "Yürütüldü";
+          } else if (parsed.name === "Cancelled") {
+            item.status = "İptal";
+          }
+        }
+
+        currentOps = Array.from(map.values()).reverse();
+        $("stOps").textContent = currentOps.length;
+        $("scanStatus").textContent = `Tarama tamamlandı. ${logs.length} log, ${currentOps.length} benzersiz işlem bulundu.`;
+        renderOps();
+      } catch (err) {
+        $("scanStatus").textContent = "RPC Hatası: " + (err.shortMessage || err.message);
+        showToast("RPC tarama hatası — Demo modunu deneyebilirsin.");
+      }
+    }
+
+    // --- Örnek Veri Modu ---
+    function loadDemoMode() {
+      isDemoMode = true;
+      $("modeBadge").textContent = "Örnek Veri Modu (Offline Demo)";
+      $("modeBadge").className = "badge b-warn";
+      const now = Math.floor(Date.now() / 1000);
+      $("stLatest").textContent = "18,452,910";
+      $("stFinal").textContent = "18,452,904";
+      $("timelockAddr").value = "0x1111111111111111111111111111111111111111";
+
+      currentOps = [
+        {
+          id: "0x8a3f9c0000000000000000000000000000000000000000000000000000000101",
+          timelock: "0x1111111111111111111111111111111111111111",
+          target: "0x9999...VaultProxy",
+          data: "0x3659cfe6000000000000000000000000deadbeef",
+          delay: 14400,
+          blockNumber: 18452908,
+          finalized: false,
+          status: "Bekliyor",
+          readyAt: now + 14400
+        },
+        {
+          id: "0x4b21de0000000000000000000000000000000000000000000000000000000202",
+          timelock: "0x1111111111111111111111111111111111111111",
+          target: "0x7777...Governance",
+          data: "0x2f2ff15d000000000000000000000000adminrole",
+          delay: 86400,
+          blockNumber: 18451200,
+          finalized: true,
+          status: "Yürütülebilir",
+          readyAt: now - 120
+        },
+        {
+          id: "0x9c77aa0000000000000000000000000000000000000000000000000000000303",
+          timelock: "0x1111111111111111111111111111111111111111",
+          target: "0x5555...Treasury",
+          data: "0xa9059cbb000000000000000000000000recipient",
+          delay: 172800,
+          blockNumber: 18440100,
+          finalized: true,
+          status: "Yürütüldü",
+          readyAt: now - 90000
+        }
+      ];
+
+      $("stOps").textContent = currentOps.length;
+      $("stScore").textContent = mockProfile.score;
+      $("scanStatus").textContent = "Örnek veri yüklendi. Soldaki işlemlerden 'İncele'ye tıklayıp NadTrail puan akışını test edebilirsin.";
+      renderOps();
+      renderMockAgentSignal();
+      showToast("Örnek Veri Modu aktif!");
+    }
+
+    function renderOps() {
+      const box = $("opsList");
+      if (!currentOps.length) {
+        box.innerHTML = '<div class="status-bar">Bu blok aralığında Timelock olayı bulunamadı.</div>';
+        return;
+      }
+      box.innerHTML = currentOps.map((op, i) => {
+        const fn = decodeSelector(op.data);
+        const shortDelay = op.delay > 0 && op.delay < 43200;
+        const stBadge = op.status === "Yürütüldü" ? "b-muted" : op.status === "İptal" ? "b-danger" : op.status === "Yürütülebilir" ? "b-warn" : "b-info";
+        const finBadge = op.finalized
+          ? '<span class="badge b-ok">Kesinleşti (Finalized)</span>'
+          : '<span class="badge b-warn">Onay Bekliyor (Unfinalized)</span>';
+        const abiBadge = fn.verified
+          ? '<span class="badge b-info">Doğrulanmış ABI</span>'
+          : '<span class="badge b-muted">4-Byte Sezgisel Tahmin</span>';
+
+        return `
+          <div class="op-item">
+            <div class="op-top">
+              <div>
+                <span class="badge ${stBadge}">${op.status}</span>
+                ${finBadge}
+                ${fn.critical ? '<span class="badge b-danger">KRİTİK İŞLEV</span>' : ''}
+                ${shortDelay ? '<span class="badge b-danger">KISA GECİKME (&lt;12s)</span>' : ''}
+                ${abiBadge}
+              </div>
+              <button onclick="selectOp(${i})">İncele &amp; Puan Kazan</button>
+            </div>
+            <div><strong>${fn.name}</strong> → <span class="mono">${op.target}</span></div>
+            <div class="mono" style="color:var(--muted); margin:4px 0;">OpID: ${op.id}</div>
+            <div class="status-bar">
+              Blok: #${op.blockNumber} | Gecikme: ${Math.round(op.delay / 3600)} saat |
+              <span class="countdown" data-ready="${op.readyAt}" data-status="${op.status}">
+                ${op.status === "Bekliyor" ? formatCountdown(op.readyAt) : op.status}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.selectOp = function(index) {
+      const op = currentOps[index];
+      const fn = decodeSelector(op.data);
+      $("revOpId").value = op.id;
+      $("revSelector").value = fn.sel;
+      $("revRisk").value = fn.critical ? "3" : "2";
+      $("revNote").value = `${fn.name} çağrısı incelendi (${op.finalized ? "Finalized" : "Unfinalized"}).`;
+      showToast("İşlem inceleme paneline aktarıldı.");
+    };
+
+    function getReviewErrorDetails(error) {
+      const code = error?.code ?? error?.info?.error?.code ?? error?.error?.code;
+      const messages = [
+        error?.shortMessage,
+        error?.message,
+        error?.reason,
+        error?.info?.error?.message,
+        error?.error?.message
+      ].filter((message) => typeof message === "string");
+      const text = messages.join(" ").toLowerCase();
+      const dataCandidates = [
+        error?.data,
+        error?.info?.error?.data,
+        error?.error?.data,
+        error?.info?.error?.data?.data,
+        error?.error?.data?.data
+      ];
+      let errorName = error?.revert?.name || error?.info?.error?.revert?.name || error?.error?.revert?.name;
+
+      if (!errorName) {
+        const contractInterface = new ethers.Interface(WATCHTOWER_ABI);
+        for (const candidate of dataCandidates) {
+          const data = typeof candidate === "string" ? candidate : candidate?.data;
+          if (typeof data !== "string" || data.length < 10 || !ethers.isHexString(data)) continue;
+          const decoded = contractInterface.parseError(data);
+          if (decoded) {
+            errorName = decoded.name;
+            break;
+          }
+        }
+      }
+
+      if (!errorName) {
+        errorName = ["AlreadyReviewed", "CooldownActive", "InvalidRiskLevel", "InvalidAddress", "NoteTooLong"]
+          .find((name) => text.includes(name.toLowerCase()));
+      }
+
+      if (code === "ACTION_REJECTED" || code === 4001 || code === "4001") {
+        return { errorName: "ACTION_REJECTED", message: "İşlem MetaMask'ta reddedildi." };
+      }
+      if (errorName === "AlreadyReviewed" || errorName === "CooldownActive") {
+        return { errorName, message: "Bu işlem zaten incelenmiş veya 60 saniyelik bekleme süresi dolmamış." };
+      }
+      if (errorName === "InvalidRiskLevel") {
+        return { errorName, message: "Geçersiz risk seviyesi. 1 ile 3 arasında bir değer seçin." };
+      }
+      if (errorName === "InvalidAddress") {
+        return { errorName, message: "Timelock adresi geçersiz." };
+      }
+      if (errorName === "NoteTooLong") {
+        return { errorName, message: "Gözcü notu 280 bayttan uzun olamaz." };
+      }
+
+      return {
+        errorName: null,
+        message: error?.shortMessage || error?.reason || error?.message || "İşlem sırasında beklenmeyen bir hata oluştu."
+      };
+    }
+
+    // --- Onchain / Demo Review Gönderimi ---
+    async function submitReview() {
+      const opId = $("revOpId").value.trim();
+      const selector = $("revSelector").value.trim();
+      const risk = Number($("revRisk").value);
+      const note = $("revNote").value.trim();
+      const tlAddr = $("timelockAddr").value.trim() || "0x1111111111111111111111111111111111111111";
+
+      if (!ethers.isHexString(opId, 32)) {
+        return showToast("Önce soldan bir işlem seç (geçerli bytes32 Operation ID gerekli).");
+      }
+      if (!ethers.isAddress(tlAddr) || /^0x0{40}$/i.test(tlAddr)) {
+        return showToast("Geçerli ve sıfır olmayan bir Timelock adresi girin.");
+      }
+      if (!ethers.isHexString(selector, 4)) {
+        return showToast("Fonksiyon seçicisi 4-byte hex biçiminde olmalıdır.");
+      }
+      if (!Number.isInteger(risk) || risk < 1 || risk > 3) {
+        return showToast("Geçersiz risk seviyesi. 1 ile 3 arasında bir değer seçin.");
+      }
+      if (new TextEncoder().encode(note).length > 280) {
+        return showToast("Gözcü notu 280 bayttan uzun olamaz.");
+      }
+
+      const opObj = currentOps.find(o => o.id === opId);
+      const isPreExec = opObj ? (opObj.status === "Bekliyor" || opObj.status === "Yürütülebilir") : true;
+
+      if (isDemoMode && !signer) {
+        if (mockProfile.reviewed.has(opId)) return showToast("Demo: Bu işlemi zaten inceledin (AlreadyReviewed).");
+        mockProfile.reviewed.add(opId);
+        mockProfile.totalReviews += 1;
+        mockProfile.score += (isPreExec ? (risk === 3 ? 25 : 15) : 5);
+        mockProfile.trusted = mockProfile.score >= 40 && mockProfile.anomalyFlags === 0;
+        $("stScore").textContent = mockProfile.score;
+        renderMockAgentSignal();
+        return showToast("Demo: İnceleme kaydedildi! Yeni puan: " + mockProfile.score);
+      }
+
+      if (!signer) return showToast("Önce sağ üstten MetaMask'ı bağla.");
+      try {
+        if (!window.ethereum) return showToast("MetaMask bulunamadı.");
+
+        let reviewProvider = new ethers.BrowserProvider(window.ethereum);
+        let network = await reviewProvider.getNetwork();
+        if (network.chainId !== 10143n) {
+          await switchMonadTestnet();
+          reviewProvider = new ethers.BrowserProvider(window.ethereum);
+          network = await reviewProvider.getNetwork();
+          if (network.chainId !== 10143n) {
+            return showToast("İşlem için MetaMask'ta Monad Testnet (10143) ağına geçin.");
+          }
+        }
+
+        signer = await reviewProvider.getSigner();
+        userAddress = await signer.getAddress();
+        const contract = new ethers.Contract($("watchtowerAddr").value.trim(), WATCHTOWER_ABI, signer);
+        const reviewArgs = [tlAddr, opId, selector, risk, isPreExec, note];
+        showToast("MetaMask onayı bekleniyor...");
+        const tx = await contract.submitReview(...reviewArgs, { gasLimit: 300000n });
+        showToast("İşlem gönderildi: " + shortAddr(tx.hash));
+        await tx.wait();
+        showToast("Onchain inceleme onaylandı! İtibar puanın güncellendi.");
+        await refreshAgentSignal();
+      } catch (err) {
+        console.error("submitReview error details:", err);
+        showToast(getReviewErrorDetails(err).message);
+      }
+    }
+
+    function renderMockAgentSignal() {
+      $("agentJson").textContent = JSON.stringify({
+        mode: "DEMO_SIMULATION",
+        contract: $("watchtowerAddr").value.trim(),
+        chainId: 10143,
+        watcher: userAddress || "0xDemoWatcher...0001",
+        signal: {
+          trusted: mockProfile.trusted,
+          score: mockProfile.score,
+          activeDays: mockProfile.activeDays,
+          anomalyFlags: mockProfile.anomalyFlags,
+          totalReviews: mockProfile.totalReviews
+        }
+      }, null, 2);
+    }
+
+    async function refreshAgentSignal() {
+      const addr = $("agentQueryAddr").value.trim() || userAddress;
+      if (!ethers.isAddress(addr)) return showToast("Sorgulamak için geçerli bir cüzdan adresi gir veya MetaMask bağla.");
+      try {
+        const provider = new ethers.JsonRpcProvider($("rpcUrl").value.trim());
+        const contract = new ethers.Contract($("watchtowerAddr").value.trim(), WATCHTOWER_ABI, provider);
+        const [trusted, score, activeDays, anomalyFlags, totalReviews] = await contract.getAgentSignal(addr);
+        $("stScore").textContent = score.toString();
+        $("agentJson").textContent = JSON.stringify({
+          contract: $("watchtowerAddr").value.trim(),
+          chainId: 10143,
+          watcher: addr,
+          signal: {
+            trusted,
+            score: Number(score),
+            activeDays: Number(activeDays),
+            anomalyFlags: Number(anomalyFlags),
+            totalReviews: Number(totalReviews)
+          }
+        }, null, 2);
+      } catch (err) {
+        showToast("Okuma hatası: " + (err.shortMessage || err.message));
+      }
+    }
+
+    async function saveLensHandle() {
+      const handle = $("lensInput").value.trim();
+      if (!handle) return showToast("Bir Lens handle yaz (örn: lens/ali).");
+      if (!signer) return showToast("Onchain kayıt için önce MetaMask bağla.");
+      try {
+        const contract = new ethers.Contract($("watchtowerAddr").value.trim(), WATCHTOWER_ABI, signer);
+        const tx = await contract.setLensHandle(handle);
+        await tx.wait();
+        showToast("Lens handle zincire kaydedildi: " + handle);
+      } catch (err) {
+        showToast("Lens kayıt hatası: " + (err.shortMessage || err.message));
+      }
+    }
+
+    function copyLensPost() {
+      const opId = $("revOpId").value.trim() || "0x...";
+      const note = $("revNote").value.trim() || "Kritik Timelock değişikliği tespit edildi.";
+      const text = `🚨 NadTrail Watchtower Uyarısı (Monad)\nOpID: ${opId}\nNot: ${note}\nDoğrulanmış Gözcü İzi: https://testnet.monadexplorer.com/address/${$("watchtowerAddr").value.trim()} #Monad #NadTrail`;
+      navigator.clipboard.writeText(text);
+      showToast("Lens paylaşım metni panoya kopyalandı!");
+    }
+
+    // Canlı geri sayım
+    setInterval(() => {
+      document.querySelectorAll(".countdown").forEach(el => {
+        if (el.dataset.status === "Bekliyor") {
+          el.textContent = formatCountdown(Number(el.dataset.ready));
+        }
+      });
+    }, 1000);
+
+    $("btnConnect").onclick = connectWallet;
+    $("btnSwitchNet").onclick = switchMonadTestnet;
+    $("btnScan").onclick = scanTimelock;
+    $("btnDemo").onclick = loadDemoMode;
+    $("btnSubmitReview").onclick = submitReview;
+    $("btnQueryAgent").onclick = refreshAgentSignal;
+    $("btnRefreshProfile").onclick = refreshAgentSignal;
+    $("btnSaveLens").onclick = saveLensHandle;
+    $("btnCopyLensPost").onclick = copyLensPost;
+  </script>
+</body>
+</html>
